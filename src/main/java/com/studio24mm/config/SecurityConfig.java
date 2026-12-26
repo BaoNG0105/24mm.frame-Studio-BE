@@ -2,6 +2,7 @@ package com.studio24mm.config;
 
 import com.studio24mm.entity.User;
 import com.studio24mm.repository.UserRepository;
+import com.studio24mm.security.ApiSecurityErrorHandler;
 import com.studio24mm.security.JwtService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -37,6 +39,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -44,6 +47,7 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtDecoder jwtDecoder,
             UserRepository userRepository,
+            ApiSecurityErrorHandler apiErrors,
             @Value("${STUDIO_SWAGGER_ENABLED:false}") boolean swaggerEnabled) throws Exception {
         return http
                 .cors(Customizer.withDefaults())
@@ -63,9 +67,15 @@ public class SecurityConfig {
                             .requestMatchers("/api/staff/**").hasRole("STAFF")
                             .anyRequest().authenticated();
                 })
-                .oauth2ResourceServer(resourceServer -> resourceServer.jwt(jwt -> jwt
-                        .decoder(jwtDecoder)
-                        .jwtAuthenticationConverter(token -> authenticate(token, userRepository))))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(apiErrors::unauthenticated)
+                        .accessDeniedHandler(apiErrors::forbidden))
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .authenticationEntryPoint(apiErrors::unauthenticated)
+                        .accessDeniedHandler(apiErrors::forbidden)
+                        .jwt(jwt -> jwt
+                                .decoder(jwtDecoder)
+                                .jwtAuthenticationConverter(token -> authenticate(token, userRepository))))
                 .build();
     }
 

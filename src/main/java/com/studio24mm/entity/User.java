@@ -34,6 +34,9 @@ public class User {
     @Column(name = "full_name", nullable = false, length = 120)
     private String fullName;
 
+    @Column(name = "avatar_url", length = 2048)
+    private String avatarUrl;
+
     @Column(length = 32)
     private String gender;
 
@@ -70,14 +73,15 @@ public class User {
     protected User() {
     }
 
-    public static User registerCustomer(
+    public static User createAccount(
             String fullName,
             String gender,
             LocalDate dob,
             String email,
             String phone,
             String address,
-            String passwordHash) {
+            String passwordHash,
+            RoleType role) {
         User user = new User();
         user.fullName = fullName;
         user.gender = gender;
@@ -85,9 +89,22 @@ public class User {
         user.email = email;
         user.phone = phone;
         user.address = address;
-        user.role = RoleType.CUSTOMER;
+        user.role = role;
         user.passwordHash = passwordHash;
         user.enabled = true;
         return user;
+    }
+
+    public void updateProfile(
+            String fullName, String gender, LocalDate dob, String address, String avatarUrl) {
+        this.fullName = fullName.strip();
+        this.gender = gender;
+        this.dob = dob;
+        this.address = address;
+        this.avatarUrl = avatarUrl;
+    }
+
+    public void updateStatus(boolean enabled) {
+        this.enabled = enabled;
     }
 }

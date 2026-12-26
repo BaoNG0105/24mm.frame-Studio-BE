@@ -7,6 +7,7 @@ import com.studio24mm.dto.request.RegisterRequest;
 import com.studio24mm.dto.response.LoginResponse;
 import com.studio24mm.dto.response.UserResponse;
 import com.studio24mm.entity.User;
+import com.studio24mm.enums.RoleType;
 import com.studio24mm.mapper.UserMapper;
 import com.studio24mm.repository.UserRepository;
 import com.studio24mm.security.JwtService;
@@ -53,20 +54,31 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public UserResponse register(RegisterRequest request) {
+        return createAccount(request, RoleType.CUSTOMER);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse createStaff(RegisterRequest request) {
+        return createAccount(request, RoleType.STAFF);
+    }
+
+    private UserResponse createAccount(RegisterRequest request, RoleType role) {
         String email = normalizeEmail(request.getEmail());
         if (email.length() > 254) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid email address.");
         }
         String phone = normalizePhone(request.getPhone())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid phone number."));
-        User user = User.registerCustomer(
+        User user = User.createAccount(
                 request.getFullName().strip(),
                 request.getGender(),
                 request.getDob(),
                 email,
                 phone,
                 request.getAddress(),
-                passwordEncoder.encode(request.getPassword()));
+                passwordEncoder.encode(request.getPassword()),
+                role);
         try {
             return userMapper.toResponse(userRepository.saveAndFlush(user));
         } catch (DataIntegrityViolationException e) {
