@@ -28,8 +28,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -84,6 +86,28 @@ public class UserController {
             @PathVariable("userId") UUID userId,
             @Valid @RequestBody UpdateUserRequest request) {
         return userService.updateUser(userId, request);
+    }
+
+    @PutMapping(value = "/{userId}/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Cập nhật ảnh đại diện",
+            description = "Chỉ chủ tài khoản được tải ảnh JPEG, PNG hoặc WebP vào trường file. Giới hạn 5 MB.")
+    @ApiResponse(responseCode = "200", description = "Trả về hồ sơ có URL ảnh mới.", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy tài khoản.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "413", description = "Ảnh vượt quá giới hạn dung lượng.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "502", description = "Không thể tải ảnh lên Cloudinary.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Dịch vụ lưu ảnh chưa được cấu hình.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public UserProfileResponse updateAvatar(
+            @PathVariable("userId") UUID userId,
+            @RequestPart("file") MultipartFile file) {
+        return userService.updateAvatar(userId, file);
     }
 
     @PatchMapping("/{userId}/status")

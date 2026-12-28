@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -34,6 +35,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     "Không tìm thấy tài khoản hoặc tài nguyên được yêu cầu.");
             case 409 -> new ErrorDescription("ACCOUNT_ALREADY_EXISTS", "Thông tin đã được sử dụng",
                     "Email hoặc số điện thoại đã được sử dụng.");
+            case 413 -> new ErrorDescription("FILE_TOO_LARGE", "Tệp vượt quá giới hạn dung lượng",
+                    "Ảnh đại diện tối đa 5 MB. Hãy chọn ảnh có dung lượng nhỏ hơn.");
+            case 502 -> new ErrorDescription("AVATAR_UPLOAD_FAILED", "Tải ảnh thất bại",
+                    "Không thể tải ảnh đại diện lên Cloudinary. Vui lòng thử lại sau.");
+            case 503 -> new ErrorDescription("AVATAR_STORAGE_UNAVAILABLE", "Dịch vụ lưu ảnh chưa sẵn sàng",
+                    "Máy chủ chưa cấu hình dịch vụ lưu ảnh đại diện.");
             default -> new ErrorDescription("HTTP_" + status.value(), "Yêu cầu thất bại",
                     "Không thể xử lý yêu cầu này.");
         };
@@ -61,9 +68,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case MethodArgumentTypeMismatchException mismatch ->
                     "Tham số " + mismatch.getName() + " không đúng định dạng.";
             case HandlerMethodValidationException ignored -> "Tham số yêu cầu nằm ngoài giới hạn cho phép.";
+            case MissingServletRequestPartException missing ->
+                    "Thiếu trường " + missing.getRequestPartName() + " trong dữ liệu tải lên.";
             case ResponseStatusException response -> switch (response.getReason()) {
                 case "Invalid email address." -> "Email không hợp lệ.";
                 case "Invalid phone number." -> "Số điện thoại không hợp lệ.";
+                case "Avatar file is empty." -> "Tệp ảnh đại diện rỗng.";
+                case "Unsupported avatar image format." -> "Ảnh đại diện phải có định dạng JPEG, PNG hoặc WebP.";
                 case null, default -> "Dữ liệu yêu cầu không hợp lệ.";
             };
             default -> "Kiểm tra lại các trường trong dữ liệu yêu cầu.";

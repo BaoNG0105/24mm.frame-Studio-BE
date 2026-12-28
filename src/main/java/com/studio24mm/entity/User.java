@@ -96,11 +96,14 @@ public class User {
     }
 
     public void updateProfile(
-            String fullName, String gender, LocalDate dob, String address, String avatarUrl) {
+            String fullName, String gender, LocalDate dob, String address) {
         this.fullName = fullName.strip();
         this.gender = gender;
         this.dob = dob;
         this.address = address;
+    }
+
+    public void updateAvatar(String avatarUrl) {
         this.avatarUrl = avatarUrl;
     }
 

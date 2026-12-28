@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
@@ -24,6 +25,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final CloudinaryAvatarStorage avatarStorage;
 
     @Override
     public Page<UserProfileResponse> getUsers(int page, int size) {
@@ -41,7 +43,15 @@ public class UserServiceImpl implements UserService {
     public UserProfileResponse updateUser(UUID userId, UpdateUserRequest request) {
         User user = findUserForUpdate(userId);
         user.updateProfile(
-                request.fullName(), request.gender(), request.dob(), request.address(), request.avatarUrl());
+                request.fullName(), request.gender(), request.dob(), request.address());
+        return userMapper.toProfileResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public UserProfileResponse updateAvatar(UUID userId, MultipartFile file) {
+        User user = findUserForUpdate(userId);
+        user.updateAvatar(avatarStorage.upload(userId, file));
         return userMapper.toProfileResponse(user);
     }
 
