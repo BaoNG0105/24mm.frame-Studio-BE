@@ -62,7 +62,7 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
     @Transactional
     public StudioServiceResponse createService(StudioServiceRequest request) {
         StudioService service = StudioService.create(request.name(), request.description(), request.imageUrls(),
-                request.price(), request.note(), request.durationMinutes());
+                request.price(), request.note());
         return toResponse(serviceRepository.save(service));
     }
 
@@ -72,7 +72,7 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
         StudioService service = serviceRepository.findByIdForUpdate(serviceId)
                 .orElseThrow(ServiceCatalogServiceImpl::serviceNotFound);
         service.updateDetails(request.name(), request.description(), request.imageUrls(),
-                request.price(), request.note(), request.durationMinutes());
+                request.price(), request.note());
         return toResponse(service);
     }
 
@@ -94,7 +94,7 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
 
     private static StudioServiceResponse toResponse(StudioService service) {
         return new StudioServiceResponse(service.getId(), service.getName(), service.getDescription(),
-                service.getImageUrls(), service.getPrice(), service.getNote(), service.getDurationMinutes(),
+                service.getImageUrls(), service.getPrice(), service.getNote(),
                 service.isActive(), service.getCreatedAt(), service.getUpdatedAt());
     }
 

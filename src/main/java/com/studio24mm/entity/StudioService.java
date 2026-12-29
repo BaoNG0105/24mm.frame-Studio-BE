@@ -19,7 +19,6 @@ import java.util.UUID;
 @Entity
 @Table(name = "services", check = {
         @CheckConstraint(name = "ck_studio_services_price", constraint = "price_vnd >= 0"),
-        @CheckConstraint(name = "ck_studio_services_duration", constraint = "duration_minutes > 0"),
         @CheckConstraint(name = "ck_services_image_urls",
                 constraint = "cardinality(image_urls) <= 3 AND array_position(image_urls, NULL) IS NULL")
 })
@@ -45,9 +44,6 @@ public class StudioService {
     @Column(length = 1000)
     private String note;
 
-    @Column(name = "duration_minutes")
-    private Integer durationMinutes;
-
     @Column(nullable = false)
     private boolean active;
 
@@ -61,9 +57,9 @@ public class StudioService {
     }
 
     public static StudioService create(
-            String name, String description, List<String> imageUrls, long price, String note, Integer durationMinutes) {
+            String name, String description, List<String> imageUrls, long price, String note) {
         StudioService studioService = new StudioService();
-        studioService.updateDetails(name, description, imageUrls, price, note, durationMinutes);
+        studioService.updateDetails(name, description, imageUrls, price, note);
         studioService.active = true;
         studioService.createdAt = studioService.updatedAt;
         return studioService;
@@ -74,13 +70,12 @@ public class StudioService {
     }
 
     public void updateDetails(
-            String name, String description, List<String> imageUrls, long price, String note, Integer durationMinutes) {
+            String name, String description, List<String> imageUrls, long price, String note) {
         this.name = name.strip();
         this.description = description;
         this.imageUrls = imageUrls.toArray(String[]::new);
         this.price = price;
         this.note = note;
-        this.durationMinutes = durationMinutes;
         this.updatedAt = Instant.now();
     }
 

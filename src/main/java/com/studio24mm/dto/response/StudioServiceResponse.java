@@ -19,9 +19,6 @@ public record StudioServiceResponse(
 
         String note,
 
-        @Schema(description = "Thời lượng dự kiến theo phút.")
-        Integer durationMinutes,
-
         boolean active,
         Instant createdAt,
         Instant updatedAt) {
