@@ -18,6 +18,21 @@ public interface ServiceRepository extends JpaRepository<StudioService, UUID> {
 
     Optional<StudioService> findByIdAndActiveTrue(UUID id);
 
+    @Query("""
+            select s from StudioService s
+            where (locate(lower(coalesce(:search, '')), lower(s.name)) > 0
+                or locate(lower(coalesce(:search, '')), lower(coalesce(s.description, ''))) > 0)
+              and s.active = coalesce(:active, s.active)
+              and s.price >= coalesce(:minPrice, s.price)
+              and s.price <= coalesce(:maxPrice, s.price)
+            """)
+    Page<StudioService> searchForAdmin(
+            @Param("search") String search,
+            @Param("active") Boolean active,
+            @Param("minPrice") Long minPrice,
+            @Param("maxPrice") Long maxPrice,
+            Pageable pageable);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from StudioService s where s.id = :serviceId")
     Optional<StudioService> findByIdForUpdate(@Param("serviceId") UUID serviceId);

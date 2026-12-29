@@ -14,7 +14,11 @@ public interface ServiceCatalogService {
     StudioServiceResponse getActiveService(UUID serviceId);
 
     @PreAuthorize("hasRole('ADMIN')")
-    Page<StudioServiceResponse> getAllServices(int page, int size);
+    Page<StudioServiceResponse> getAllServices(
+            String search, Boolean active, Long minPrice, Long maxPrice, int page, int size);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    StudioServiceResponse getServiceForAdmin(UUID serviceId);
 
     @PreAuthorize("hasRole('ADMIN')")
     StudioServiceResponse createService(StudioServiceRequest request);
@@ -24,4 +28,7 @@ public interface ServiceCatalogService {
 
     @PreAuthorize("hasRole('ADMIN')")
     void updateServiceStatus(UUID serviceId, boolean active);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    void deleteService(UUID serviceId);
 }

@@ -77,6 +77,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case ResponseStatusException response -> switch (response.getReason()) {
                 case "Invalid email address." -> "Email không hợp lệ.";
                 case "Invalid phone number." -> "Số điện thoại không hợp lệ.";
+                case "Minimum price exceeds maximum price." -> "Giá tối thiểu không được lớn hơn giá tối đa.";
                 case "Avatar file is empty." -> "Tệp ảnh đại diện rỗng.";
                 case "Unsupported avatar image format." -> "Ảnh đại diện phải có định dạng JPEG, PNG hoặc WebP.";
                 case null, default -> "Dữ liệu yêu cầu không hợp lệ.";

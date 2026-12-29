@@ -39,9 +39,23 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
     }
 
     @Override
-    public Page<StudioServiceResponse> getAllServices(int page, int size) {
-        return serviceRepository.findAll(PageRequest.of(page, size, SERVICE_SORT))
+    public Page<StudioServiceResponse> getAllServices(
+            String search, Boolean active, Long minPrice, Long maxPrice, int page, int size) {
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Minimum price exceeds maximum price.");
+        }
+
+        String keyword = search == null ? null : search.strip();
+        return serviceRepository.searchForAdmin(keyword, active, minPrice, maxPrice,
+                        PageRequest.of(page, size, SERVICE_SORT))
                 .map(ServiceCatalogServiceImpl::toResponse);
+    }
+
+    @Override
+    public StudioServiceResponse getServiceForAdmin(UUID serviceId) {
+        return serviceRepository.findById(serviceId)
+                .map(ServiceCatalogServiceImpl::toResponse)
+                .orElseThrow(ServiceCatalogServiceImpl::serviceNotFound);
     }
 
     @Override
@@ -68,6 +82,14 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
         StudioService service = serviceRepository.findByIdForUpdate(serviceId)
                 .orElseThrow(ServiceCatalogServiceImpl::serviceNotFound);
         service.updateStatus(active);
+    }
+
+    @Override
+    @Transactional
+    public void deleteService(UUID serviceId) {
+        StudioService service = serviceRepository.findByIdForUpdate(serviceId)
+                .orElseThrow(ServiceCatalogServiceImpl::serviceNotFound);
+        serviceRepository.delete(service);
     }
 
     private static StudioServiceResponse toResponse(StudioService service) {

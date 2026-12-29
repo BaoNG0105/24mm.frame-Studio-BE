@@ -19,7 +19,7 @@ public class JwtService {
     public static final String ISSUER = "24mm-frame-studio";
     public static final String AUDIENCE = "24mm-frame-studio-api";
 
-    private static final Duration ACCESS_TOKEN_LIFETIME = Duration.ofMinutes(15);
+    private static final Duration ACCESS_TOKEN_LIFETIME = Duration.ofMinutes(60);
 
     private final JwtEncoder jwtEncoder;
 

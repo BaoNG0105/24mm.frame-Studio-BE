@@ -13,11 +13,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,12 +53,29 @@ public class AdminServiceController {
 
     @GetMapping
     @Operation(summary = "Lấy toàn bộ danh sách dịch vụ",
-            description = "Chỉ Admin được truy cập. Danh sách có phân trang và bao gồm dịch vụ đã ẩn.")
+            description = "Chỉ Admin được truy cập. Tìm theo tên hoặc mô tả và lọc tùy chọn theo trạng thái "
+                    + "hiển thị hoặc khoảng giá VND. Nếu bỏ qua active, danh sách bao gồm cả dịch vụ đã ẩn.")
     @ApiResponse(responseCode = "200", description = "Trả về danh sách dịch vụ có phân trang.", useReturnTypeSchema = true)
     public PagedModel<StudioServiceResponse> getAllServices(
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "active", required = false) Boolean active,
+            @RequestParam(name = "minPrice", required = false) @PositiveOrZero Long minPrice,
+            @RequestParam(name = "maxPrice", required = false) @PositiveOrZero Long maxPrice,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) @Max(100) int size) {
-        return new PagedModel<>(serviceCatalogService.getAllServices(page, size));
+        return new PagedModel<>(
+                serviceCatalogService.getAllServices(search, active, minPrice, maxPrice, page, size));
+    }
+
+    @GetMapping("/{serviceId}")
+    @Operation(summary = "Xem chi tiết dịch vụ dành cho Admin",
+            description = "Chỉ Admin được truy cập. Có thể xem cả dịch vụ đã ẩn.")
+    @ApiResponse(responseCode = "200", description = "Trả về thông tin dịch vụ.", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy dịch vụ.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public StudioServiceResponse getService(@PathVariable("serviceId") UUID serviceId) {
+        return serviceCatalogService.getServiceForAdmin(serviceId);
     }
 
     @PostMapping
@@ -93,5 +112,17 @@ public class AdminServiceController {
             @PathVariable("serviceId") UUID serviceId,
             @Valid @RequestBody UpdateStudioServiceStatusRequest request) {
         serviceCatalogService.updateServiceStatus(serviceId, request.active());
+    }
+
+    @DeleteMapping("/{serviceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Xóa vĩnh viễn dịch vụ",
+            description = "Chỉ Admin được xóa dịch vụ khỏi cơ sở dữ liệu.")
+    @ApiResponse(responseCode = "204", description = "Đã xóa dịch vụ.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy dịch vụ.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public void deleteService(@PathVariable("serviceId") UUID serviceId) {
+        serviceCatalogService.deleteService(serviceId);
     }
 }

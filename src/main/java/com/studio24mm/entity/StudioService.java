@@ -1,28 +1,27 @@
 package com.studio24mm.entity;
 
 import jakarta.persistence.CheckConstraint;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import lombok.Getter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Getter
 @Entity
-@Table(name = "studio_services", check = {
+@Table(name = "services", check = {
         @CheckConstraint(name = "ck_studio_services_price", constraint = "price_vnd >= 0"),
-        @CheckConstraint(name = "ck_studio_services_duration", constraint = "duration_minutes > 0")
+        @CheckConstraint(name = "ck_studio_services_duration", constraint = "duration_minutes > 0"),
+        @CheckConstraint(name = "ck_services_image_urls",
+                constraint = "cardinality(image_urls) <= 3 AND array_position(image_urls, NULL) IS NULL")
 })
 public class StudioService {
 
@@ -36,11 +35,9 @@ public class StudioService {
     @Column(length = 4000)
     private String description;
 
-    @ElementCollection
-    @CollectionTable(name = "studio_service_images", joinColumns = @JoinColumn(name = "service_id"))
-    @OrderColumn(name = "position", nullable = false, columnDefinition = "integer check (position between 0 and 2)")
-    @Column(name = "image_url", nullable = false, length = 2048)
-    private List<String> imageUrls = new ArrayList<>();
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "image_urls", nullable = false, columnDefinition = "varchar(2048)[]")
+    private String[] imageUrls = new String[0];
 
     @Column(name = "price_vnd", nullable = false)
     private long price;
@@ -73,15 +70,14 @@ public class StudioService {
     }
 
     public List<String> getImageUrls() {
-        return List.copyOf(imageUrls);
+        return List.of(imageUrls);
     }
 
     public void updateDetails(
             String name, String description, List<String> imageUrls, long price, String note, Integer durationMinutes) {
         this.name = name.strip();
         this.description = description;
-        this.imageUrls.clear();
-        this.imageUrls.addAll(imageUrls);
+        this.imageUrls = imageUrls.toArray(String[]::new);
         this.price = price;
         this.note = note;
         this.durationMinutes = durationMinutes;
