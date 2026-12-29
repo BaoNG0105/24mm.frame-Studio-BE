@@ -12,8 +12,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -24,6 +26,7 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
     private static final Sort SERVICE_SORT = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
 
     private final ServiceRepository serviceRepository;
+    private final CloudinaryServiceImageStorage serviceImageStorage;
 
     @Override
     public Page<StudioServiceResponse> getActiveServices(int page, int size) {
@@ -60,10 +63,11 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
 
     @Override
     @Transactional
-    public StudioServiceResponse createService(StudioServiceRequest request) {
-        StudioService service = StudioService.create(request.name(), request.description(), request.imageUrls(),
-                request.price(), request.note());
-        return toResponse(serviceRepository.save(service));
+    public StudioServiceResponse createService(StudioServiceRequest request, List<MultipartFile> files) {
+        StudioService service = serviceRepository.save(
+                StudioService.create(request.name(), request.description(), request.price(), request.note()));
+        service.updateImages(serviceImageStorage.upload(service.getId(), files));
+        return toResponse(service);
     }
 
     @Override
@@ -71,8 +75,16 @@ public class ServiceCatalogServiceImpl implements ServiceCatalogService {
     public StudioServiceResponse updateService(UUID serviceId, StudioServiceRequest request) {
         StudioService service = serviceRepository.findByIdForUpdate(serviceId)
                 .orElseThrow(ServiceCatalogServiceImpl::serviceNotFound);
-        service.updateDetails(request.name(), request.description(), request.imageUrls(),
-                request.price(), request.note());
+        service.updateDetails(request.name(), request.description(), request.price(), request.note());
+        return toResponse(service);
+    }
+
+    @Override
+    @Transactional
+    public StudioServiceResponse updateServiceImages(UUID serviceId, List<MultipartFile> files) {
+        StudioService service = serviceRepository.findByIdForUpdate(serviceId)
+                .orElseThrow(ServiceCatalogServiceImpl::serviceNotFound);
+        service.updateImages(serviceImageStorage.upload(serviceId, files));
         return toResponse(service);
     }
 

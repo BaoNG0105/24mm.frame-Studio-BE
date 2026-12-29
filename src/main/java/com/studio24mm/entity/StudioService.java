@@ -57,9 +57,9 @@ public class StudioService {
     }
 
     public static StudioService create(
-            String name, String description, List<String> imageUrls, long price, String note) {
+            String name, String description, long price, String note) {
         StudioService studioService = new StudioService();
-        studioService.updateDetails(name, description, imageUrls, price, note);
+        studioService.updateDetails(name, description, price, note);
         studioService.active = true;
         studioService.createdAt = studioService.updatedAt;
         return studioService;
@@ -70,12 +70,16 @@ public class StudioService {
     }
 
     public void updateDetails(
-            String name, String description, List<String> imageUrls, long price, String note) {
+            String name, String description, long price, String note) {
         this.name = name.strip();
         this.description = description;
-        this.imageUrls = imageUrls.toArray(String[]::new);
         this.price = price;
         this.note = note;
+        this.updatedAt = Instant.now();
+    }
+
+    public void updateImages(List<String> imageUrls) {
+        this.imageUrls = imageUrls.toArray(String[]::new);
         this.updatedAt = Instant.now();
     }
 

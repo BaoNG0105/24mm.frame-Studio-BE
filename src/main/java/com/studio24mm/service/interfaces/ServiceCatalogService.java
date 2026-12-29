@@ -4,7 +4,9 @@ import com.studio24mm.dto.request.StudioServiceRequest;
 import com.studio24mm.dto.response.StudioServiceResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface ServiceCatalogService {
@@ -21,10 +23,13 @@ public interface ServiceCatalogService {
     StudioServiceResponse getServiceForAdmin(UUID serviceId);
 
     @PreAuthorize("hasRole('ADMIN')")
-    StudioServiceResponse createService(StudioServiceRequest request);
+    StudioServiceResponse createService(StudioServiceRequest request, List<MultipartFile> files);
 
     @PreAuthorize("hasRole('ADMIN')")
     StudioServiceResponse updateService(UUID serviceId, StudioServiceRequest request);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    StudioServiceResponse updateServiceImages(UUID serviceId, List<MultipartFile> files);
 
     @PreAuthorize("hasRole('ADMIN')")
     void updateServiceStatus(UUID serviceId, boolean active);

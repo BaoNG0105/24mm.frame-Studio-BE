@@ -6,6 +6,7 @@ import com.studio24mm.dto.response.StudioServiceResponse;
 import com.studio24mm.service.interfaces.ServiceCatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -28,9 +29,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -78,18 +82,33 @@ public class AdminServiceController {
         return serviceCatalogService.getServiceForAdmin(serviceId);
     }
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Tạo dịch vụ",
-            description = "Chỉ Admin được tạo dịch vụ. Dịch vụ mới mặc định được hiển thị.")
-    @ApiResponse(responseCode = "201", description = "Đã tạo dịch vụ.", useReturnTypeSchema = true)
-    public StudioServiceResponse createService(@Valid @RequestBody StudioServiceRequest request) {
-        return serviceCatalogService.createService(request);
+            description = "Chỉ Admin được tạo dịch vụ. Gửi phần service dạng JSON và 1 đến 3 ảnh JPEG, PNG hoặc WebP "
+                    + "trong trường files, tối đa 5 MB mỗi ảnh. Dịch vụ mới mặc định được hiển thị.",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            encoding = @Encoding(name = "service", contentType = MediaType.APPLICATION_JSON_VALUE))))
+    @ApiResponse(responseCode = "201", description = "Đã tạo dịch vụ cùng URL ảnh.", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "413", description = "Ảnh hoặc request vượt giới hạn dung lượng.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "502", description = "Không thể tải ảnh dịch vụ lên Cloudinary.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Dịch vụ lưu ảnh chưa được cấu hình.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public StudioServiceResponse createService(
+            @Valid @RequestPart("service") StudioServiceRequest request,
+            @RequestPart("files") List<MultipartFile> files) {
+        return serviceCatalogService.createService(request, files);
     }
 
     @PutMapping("/{serviceId}")
     @Operation(summary = "Cập nhật dịch vụ",
-            description = "Chỉ Admin được cập nhật. Bỏ qua imageUrls hoặc gửi danh sách rỗng sẽ xóa các URL ảnh hiện tại.")
+            description = "Chỉ Admin được cập nhật thông tin. Danh sách ảnh hiện tại được giữ nguyên.")
     @ApiResponse(responseCode = "200", description = "Trả về dịch vụ sau khi cập nhật.", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "404", description = "Không tìm thấy dịch vụ.",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -98,6 +117,30 @@ public class AdminServiceController {
             @PathVariable("serviceId") UUID serviceId,
             @Valid @RequestBody StudioServiceRequest request) {
         return serviceCatalogService.updateService(serviceId, request);
+    }
+
+    @PutMapping(value = "/{serviceId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Thay ảnh dịch vụ",
+            description = "Chỉ Admin được thay ảnh. Gửi 1 đến 3 ảnh JPEG, PNG hoặc WebP trong trường files, "
+                    + "tối đa 5 MB mỗi ảnh. Ảnh đầu tiên là ảnh đại diện.")
+    @ApiResponse(responseCode = "200", description = "Trả về dịch vụ có danh sách URL ảnh mới.",
+            useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy dịch vụ.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "413", description = "Ảnh hoặc request vượt giới hạn dung lượng.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "502", description = "Không thể tải ảnh dịch vụ lên Cloudinary.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Dịch vụ lưu ảnh chưa được cấu hình.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public StudioServiceResponse updateServiceImages(
+            @PathVariable("serviceId") UUID serviceId,
+            @RequestPart("files") List<MultipartFile> files) {
+        return serviceCatalogService.updateServiceImages(serviceId, files);
     }
 
     @PatchMapping("/{serviceId}/status")
