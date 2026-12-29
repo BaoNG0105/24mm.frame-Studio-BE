@@ -1,0 +1,27 @@
+package com.studio24mm.service.interfaces;
+
+import com.studio24mm.dto.request.StudioServiceRequest;
+import com.studio24mm.dto.response.StudioServiceResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.UUID;
+
+public interface ServiceCatalogService {
+
+    Page<StudioServiceResponse> getActiveServices(int page, int size);
+
+    StudioServiceResponse getActiveService(UUID serviceId);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    Page<StudioServiceResponse> getAllServices(int page, int size);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    StudioServiceResponse createService(StudioServiceRequest request);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    StudioServiceResponse updateService(UUID serviceId, StudioServiceRequest request);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    void updateServiceStatus(UUID serviceId, boolean active);
+}

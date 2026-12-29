@@ -31,8 +31,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case 400 -> new ErrorDescription("INVALID_REQUEST", "Dữ liệu không hợp lệ", badRequestDetail(exception));
             case 401 -> new ErrorDescription("INVALID_CREDENTIALS", "Đăng nhập thất bại",
                     "Thông tin đăng nhập không hợp lệ hoặc tài khoản đã bị vô hiệu hóa.");
-            case 404 -> new ErrorDescription("NOT_FOUND", "Không tìm thấy",
-                    "Không tìm thấy tài khoản hoặc tài nguyên được yêu cầu.");
+            case 404 -> exception instanceof ResponseStatusException response
+                    && "Studio service not found.".equals(response.getReason())
+                    ? new ErrorDescription("SERVICE_NOT_FOUND", "Không tìm thấy dịch vụ",
+                            "Không tìm thấy dịch vụ hoặc dịch vụ đang bị ẩn.")
+                    : new ErrorDescription("NOT_FOUND", "Không tìm thấy",
+                            "Không tìm thấy tài khoản hoặc tài nguyên được yêu cầu.");
             case 409 -> new ErrorDescription("ACCOUNT_ALREADY_EXISTS", "Thông tin đã được sử dụng",
                     "Email hoặc số điện thoại đã được sử dụng.");
             case 413 -> new ErrorDescription("FILE_TOO_LARGE", "Tệp vượt quá giới hạn dung lượng",
@@ -84,10 +88,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static String fieldMessage(FieldError error) {
         return switch (error.getCode()) {
             case "NotBlank", "NotNull" -> "Trường này là bắt buộc.";
-            case "Size" -> "Độ dài vượt giới hạn cho phép.";
+            case "Size" -> "imageUrls".equals(error.getField())
+                    ? "Mỗi dịch vụ có tối đa 3 ảnh."
+                    : "Độ dài vượt giới hạn cho phép.";
             case "Email" -> "Email không đúng định dạng.";
             case "Past" -> "Ngày phải nằm trong quá khứ.";
-            case "URL" -> "URL ảnh đại diện phải dùng HTTP hoặc HTTPS.";
+            case "URL" -> "URL phải hợp lệ và dùng HTTP hoặc HTTPS.";
+            case "Positive" -> "Giá trị phải lớn hơn 0.";
+            case "PositiveOrZero" -> "Giá trị phải lớn hơn hoặc bằng 0.";
             case "Pattern" -> "password".equals(error.getField())
                     ? "Mật khẩu cần ít nhất một chữ hoa, một chữ số và một ký tự đặc biệt."
                     : "Giá trị không đúng định dạng.";
