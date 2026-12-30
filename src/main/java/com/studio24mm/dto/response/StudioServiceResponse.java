@@ -14,8 +14,8 @@ public record StudioServiceResponse(
         @Schema(description = "Danh sách URL ảnh theo thứ tự hiển thị. Ảnh đầu tiên là ảnh đại diện.")
         List<String> imageUrls,
 
-        @Schema(description = "Giá niêm yết theo đơn vị đồng Việt Nam.")
-        long price,
+        @Schema(description = "Giá dự kiến theo VND. Giá trị null nghĩa là chưa có giá dự kiến.")
+        Long price,
 
         String note,
 

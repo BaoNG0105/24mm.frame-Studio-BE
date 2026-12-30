@@ -38,8 +38,8 @@ public class StudioService {
     @Column(name = "image_urls", nullable = false, columnDefinition = "varchar(2048)[]")
     private String[] imageUrls = new String[0];
 
-    @Column(name = "price_vnd", nullable = false)
-    private long price;
+    @Column(name = "price_vnd")
+    private Long price;
 
     @Column(length = 1000)
     private String note;
@@ -57,7 +57,7 @@ public class StudioService {
     }
 
     public static StudioService create(
-            String name, String description, long price, String note) {
+            String name, String description, Long price, String note) {
         StudioService studioService = new StudioService();
         studioService.updateDetails(name, description, price, note);
         studioService.active = true;
@@ -70,7 +70,7 @@ public class StudioService {
     }
 
     public void updateDetails(
-            String name, String description, long price, String note) {
+            String name, String description, Long price, String note) {
         this.name = name.strip();
         this.description = description;
         this.price = price;

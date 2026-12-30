@@ -23,8 +23,8 @@ public interface ServiceRepository extends JpaRepository<StudioService, UUID> {
             where (locate(lower(coalesce(:search, '')), lower(s.name)) > 0
                 or locate(lower(coalesce(:search, '')), lower(coalesce(s.description, ''))) > 0)
               and s.active = coalesce(:active, s.active)
-              and s.price >= coalesce(:minPrice, s.price)
-              and s.price <= coalesce(:maxPrice, s.price)
+              and (cast(:minPrice as Long) is null or s.price >= :minPrice)
+              and (cast(:maxPrice as Long) is null or s.price <= :maxPrice)
             """)
     Page<StudioService> searchForAdmin(
             @Param("search") String search,
