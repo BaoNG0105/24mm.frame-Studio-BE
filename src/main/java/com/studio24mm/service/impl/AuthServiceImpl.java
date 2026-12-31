@@ -6,9 +6,11 @@ import com.studio24mm.dto.request.LoginRequest;
 import com.studio24mm.dto.request.RegisterRequest;
 import com.studio24mm.dto.response.LoginResponse;
 import com.studio24mm.dto.response.UserResponse;
+import com.studio24mm.entity.StaffProfile;
 import com.studio24mm.entity.User;
 import com.studio24mm.enums.RoleType;
 import com.studio24mm.mapper.UserMapper;
+import com.studio24mm.repository.StaffProfileRepository;
 import com.studio24mm.repository.UserRepository;
 import com.studio24mm.security.JwtService;
 import com.studio24mm.service.interfaces.AuthService;
@@ -34,6 +36,7 @@ public class AuthServiceImpl implements AuthService {
     private static final Pattern PHONE_INPUT = Pattern.compile("\\+?[0-9(). -]+");
 
     private final UserRepository userRepository;
+    private final StaffProfileRepository staffProfileRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -41,10 +44,12 @@ public class AuthServiceImpl implements AuthService {
 
     public AuthServiceImpl(
             UserRepository userRepository,
+            StaffProfileRepository staffProfileRepository,
             UserMapper userMapper,
             PasswordEncoder passwordEncoder,
             JwtService jwtService) {
         this.userRepository = userRepository;
+        this.staffProfileRepository = staffProfileRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -54,16 +59,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public UserResponse register(RegisterRequest request) {
-        return createAccount(request, RoleType.CUSTOMER);
+        return userMapper.toResponse(createAccount(request, RoleType.CUSTOMER));
     }
 
     @Override
     @Transactional
     public UserResponse createStaff(RegisterRequest request) {
-        return createAccount(request, RoleType.STAFF);
+        User user = createAccount(request, RoleType.STAFF);
+        staffProfileRepository.save(StaffProfile.create(user));
+        return userMapper.toResponse(user);
     }
 
-    private UserResponse createAccount(RegisterRequest request, RoleType role) {
+    private User createAccount(RegisterRequest request, RoleType role) {
         String email = normalizeEmail(request.getEmail());
         if (email.length() > 254) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid email address.");
@@ -80,7 +87,7 @@ public class AuthServiceImpl implements AuthService {
                 passwordEncoder.encode(request.getPassword()),
                 role);
         try {
-            return userMapper.toResponse(userRepository.saveAndFlush(user));
+            return userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             if (e.getCause() instanceof ConstraintViolationException violation
                     && ("uk_users_email".equals(violation.getConstraintName())
