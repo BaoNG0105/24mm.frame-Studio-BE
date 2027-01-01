@@ -43,11 +43,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     "Mỗi ảnh tối đa 5 MB và toàn bộ dữ liệu tải lên tối đa 16 MB.");
             case 415 -> new ErrorDescription("UNSUPPORTED_MEDIA_TYPE", "Định dạng yêu cầu không được hỗ trợ",
                     "Kiểm tra Content-Type của yêu cầu và từng phần dữ liệu.");
-            case 502 -> "Service upload failed.".equals(reason)
-                    ? new ErrorDescription("SERVICE_IMAGE_UPLOAD_FAILED", "Tải ảnh thất bại",
-                            "Không thể tải ảnh dịch vụ lên Cloudinary. Vui lòng thử lại sau.")
-                    : new ErrorDescription("AVATAR_UPLOAD_FAILED", "Tải ảnh thất bại",
-                            "Không thể tải ảnh đại diện lên Cloudinary. Vui lòng thử lại sau.");
+            case 502 -> switch (reason) {
+                case "Service upload failed." -> new ErrorDescription("SERVICE_IMAGE_UPLOAD_FAILED", "Tải ảnh thất bại",
+                        "Không thể tải ảnh dịch vụ lên Cloudinary. Vui lòng thử lại sau.");
+                case "Avatar deletion failed." -> new ErrorDescription("AVATAR_DELETE_FAILED", "Xóa ảnh thất bại",
+                        "Không thể xóa ảnh đại diện trên Cloudinary. Vui lòng thử lại sau.");
+                case null, default -> new ErrorDescription("AVATAR_UPLOAD_FAILED", "Tải ảnh thất bại",
+                        "Không thể tải ảnh đại diện lên Cloudinary. Vui lòng thử lại sau.");
+            };
             case 503 -> "Service storage is not configured.".equals(reason)
                     ? new ErrorDescription("SERVICE_IMAGE_STORAGE_UNAVAILABLE", "Dịch vụ lưu ảnh chưa sẵn sàng",
                             "Máy chủ chưa cấu hình nơi lưu ảnh dịch vụ.")

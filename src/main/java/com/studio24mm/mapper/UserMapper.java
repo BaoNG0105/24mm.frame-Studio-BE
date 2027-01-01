@@ -1,5 +1,6 @@
 package com.studio24mm.mapper;
 
+import com.studio24mm.dto.response.UserListItemResponse;
 import com.studio24mm.dto.response.UserProfileResponse;
 import com.studio24mm.dto.response.UserResponse;
 import com.studio24mm.entity.User;
@@ -15,6 +16,17 @@ public class UserMapper {
                 user.getEmail(),
                 user.getPhone(),
                 user.getRole());
+    }
+
+    public UserListItemResponse toListItemResponse(User user) {
+        return new UserListItemResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getAvatarUrl(),
+                user.getRole(),
+                user.isEnabled());
     }
 
     public UserProfileResponse toProfileResponse(User user) {

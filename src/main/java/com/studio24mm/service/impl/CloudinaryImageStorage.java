@@ -77,6 +77,26 @@ public class CloudinaryImageStorage {
         throw uploadFailed(kind);
     }
 
+    void deleteAvatar(String publicId) {
+        Cloudinary client = cloudinary;
+        if (client == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Avatar storage is not configured.");
+        }
+
+        Object result;
+        try {
+            result = client.uploader().destroy(publicId, ObjectUtils.asMap(
+                    "resource_type", "image", "invalidate", true)).get("result");
+        } catch (IOException | RuntimeException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Avatar deletion failed.");
+        }
+
+        if (!"ok".equals(result) && !"not found".equals(result)) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Avatar deletion failed.");
+        }
+    }
+
     void removeIncompleteUpload(String publicId) {
         Cloudinary client = cloudinary;
         if (client != null) {

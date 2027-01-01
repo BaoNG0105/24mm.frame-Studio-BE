@@ -2,7 +2,9 @@ package com.studio24mm.controller;
 
 import com.studio24mm.dto.request.UpdateUserRequest;
 import com.studio24mm.dto.request.UpdateUserStatusRequest;
+import com.studio24mm.dto.response.UserListItemResponse;
 import com.studio24mm.dto.response.UserProfileResponse;
+import com.studio24mm.enums.RoleType;
 import com.studio24mm.service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -56,12 +58,16 @@ public class UserController {
 
     @GetMapping
     @Operation(summary = "Lấy danh sách tài khoản",
-            description = "Chỉ Admin được truy cập. Kết quả có phân trang và bao gồm cả tài khoản đã bị vô hiệu hóa.")
+            description = "Chỉ Admin được truy cập. Tìm theo email, họ tên hoặc số điện thoại và lọc theo "
+                    + "vai trò hoặc trạng thái tài khoản. Nếu bỏ qua enabled, danh sách bao gồm cả tài khoản đã bị vô hiệu hóa.")
     @ApiResponse(responseCode = "200", description = "Trả về danh sách tài khoản.", useReturnTypeSchema = true)
-    public PagedModel<UserProfileResponse> getUsers(
+    public PagedModel<UserListItemResponse> getUsers(
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "role", required = false) RoleType role,
+            @RequestParam(name = "enabled", required = false) Boolean enabled,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "size", defaultValue = "20") @Min(1) @Max(100) int size) {
-        return new PagedModel<>(userService.getUsers(page, size));
+        return new PagedModel<>(userService.getUsers(search, role, enabled, page, size));
     }
 
     @GetMapping("/{userId}")
@@ -108,6 +114,24 @@ public class UserController {
             @PathVariable("userId") UUID userId,
             @RequestPart("file") MultipartFile file) {
         return userService.updateAvatar(userId, file);
+    }
+
+    @DeleteMapping("/{userId}/avatar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Xóa ảnh đại diện",
+            description = "Chỉ chủ tài khoản được xóa ảnh đại diện trên Cloudinary và gỡ ảnh khỏi hồ sơ của mình.")
+    @ApiResponse(responseCode = "204", description = "Ảnh đại diện đã được xóa hoặc không còn tồn tại.", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy tài khoản.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "502", description = "Không thể xóa ảnh đại diện trên Cloudinary.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Dịch vụ lưu ảnh chưa được cấu hình.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public void deleteAvatar(@PathVariable("userId") UUID userId) {
+        userService.deleteAvatar(userId);
     }
 
     @PatchMapping("/{userId}/status")

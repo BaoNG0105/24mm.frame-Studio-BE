@@ -1,8 +1,10 @@
 package com.studio24mm.service.impl;
 
 import com.studio24mm.dto.request.UpdateUserRequest;
+import com.studio24mm.dto.response.UserListItemResponse;
 import com.studio24mm.dto.response.UserProfileResponse;
 import com.studio24mm.entity.User;
+import com.studio24mm.enums.RoleType;
 import com.studio24mm.mapper.UserMapper;
 import com.studio24mm.repository.UserRepository;
 import com.studio24mm.service.interfaces.UserService;
@@ -28,9 +30,11 @@ public class UserServiceImpl implements UserService {
     private final CloudinaryAvatarStorage avatarStorage;
 
     @Override
-    public Page<UserProfileResponse> getUsers(int page, int size) {
+    public Page<UserListItemResponse> getUsers(String search, RoleType role, Boolean enabled, int page, int size) {
+        String keyword = search == null ? "" : search.strip();
         Sort sort = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
-        return userRepository.findAll(PageRequest.of(page, size, sort)).map(userMapper::toProfileResponse);
+        return userRepository.searchUsers(keyword, role, enabled, PageRequest.of(page, size, sort))
+                .map(userMapper::toListItemResponse);
     }
 
     @Override
@@ -53,6 +57,16 @@ public class UserServiceImpl implements UserService {
         User user = findUserForUpdate(userId);
         user.updateAvatar(avatarStorage.upload(userId, file));
         return userMapper.toProfileResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void deleteAvatar(UUID userId) {
+        User user = findUserForUpdate(userId);
+        if (user.getAvatarUrl() != null) {
+            avatarStorage.delete(userId);
+            user.updateAvatar(null);
+        }
     }
 
     @Override

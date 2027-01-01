@@ -23,6 +23,14 @@ public class CloudinaryAvatarStorage {
 
     public String upload(UUID userId, MultipartFile file) {
         byte[] image = imageStorage.readImage(file, AVATAR);
-        return imageStorage.upload(image, avatarPrefix + "/" + userId, true, AVATAR);
+        return imageStorage.upload(image, avatarPublicId(userId), true, AVATAR);
+    }
+
+    public void delete(UUID userId) {
+        imageStorage.deleteAvatar(avatarPublicId(userId));
+    }
+
+    private String avatarPublicId(UUID userId) {
+        return avatarPrefix + "/" + userId;
     }
 }
